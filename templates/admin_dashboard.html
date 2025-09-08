@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}Quản trị - {{ shop_name }}{% endblock %}
+
+{% block content %}
+<h1 style="text-align: center; margin-bottom: 2rem;">Bảng điều khiển quản trị</h1>
+
+<div class="grid grid-2">
+    <div class="card">
+        <h3>Thêm sản phẩm mới</h3>
+        <form id="productForm">
+            <div class="form-group">
+                <label for="product_name">Tên sản phẩm:</label>
+                <input type="text" id="product_name" name="name" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="product_price">Giá (VNĐ):</label>
+                <input type="number" id="product_price" name="price" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="product_description">Mô tả:</label>
+                <textarea id="product_description" name="description" rows="3"></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="product_stock">Số lượng:</label>
+                <input type="number" id="product_stock" name="stock" required>
+            </div>
+            
+            <button type="submit" class="btn btn-success">Thêm sản phẩm</button>
+        </form>
+    </div>
+    
+    <div class="card">
+        <h3>Tạo mã giảm giá</h3>
+        <form id="couponForm">
+            <div class="form-group">
+                <label for="coupon_code">Mã giảm giá:</label>
+                <input type="text" id="coupon_code" name="code" required placeholder="VD: SALE20">
+            </div>
+            
+            <div class="form-group">
+                <label for="discount_percent">Phần trăm giảm giá:</label>
+                <input type="number" id="discount_percent" name="discount_percent" min="1" max="100" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="max_uses">Số lần sử dụng tối đa:</label>
+                <input type="number" id="max_uses" name="max_uses" min="1" value="1" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="expires_at">Ngày hết hạn:</label>
+                <input type="datetime-local" id="expires_at" name="expires_at" required>
+            </div>
+            
+            <button type="submit" class="btn btn-success">Tạo mã giảm giá</button>
+        </form>
+        
+        <div style="margin-top: 1rem; padding: 10px; background: #e9ecef; border-radius: 4px;">
+            <small><strong>Lưu ý:</strong> Mã giảm giá tạo từ {{ shop_name }} có thể được sử dụng ở cả hai website!</small>
+        </div>
+    </div>
+</div>
+
+<div class="card" style="margin-top: 2rem;">
+    <h3>Quản lý mã giảm giá</h3>
+    <div id="couponList">
+        <div style="text-align: center; color: #666; font-style: italic;">Đang tải...</div>
+    </div>
+</div>
+
+<script>
+document.getElementById('productForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    
+    fetch('/admin/add_product', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            this.reset();
+        } else {
+            alert('Lỗi: ' + data.message);
+        }
+    })
+    .catch(error => {
+        alert('Có lỗi xảy ra!');
+        console.error('Error:', error);
+    });
+});
+
+document.getElementById('couponForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    const couponData = {
+        code: formData.get('code'),
+        discount_percent: parseInt(formData.get('discount_percent')),
+        max_uses: parseInt(formData.get('max_uses')),
+        expires_at: formData.get('expires_at'),
+        issued_by_shop: '{{ shop_code }}'
+    };
+    
+    fetch('/admin/add_coupon', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(couponData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            this.reset();
+            loadCoupons(); // Refresh coupon list
+        } else {
+            alert('Lỗi: ' + data.message);
+        }
+    })
+    .catch(error => {
+        alert('Có lỗi xảy ra!');
+        console.error('Error:', error);
+    });
+});
+
+function loadCoupons() {
+    fetch('/api/coupons/{{ shop_code }}')
+    .then(response => response.json())
+    .then(coupons => {
+        let html = '';
+        if (coupons.length === 0) {
+            html = '<p style="text-align: center; color: #666;">Chưa có mã giảm giá nào</p>';
+        } else {
+            html = '<div style="max-height: 400px; overflow-y: auto;">';
+            coupons.forEach(coupon => {
+                const isActive = coupon.is_active && new Date(coupon.expires_at) > new Date();
+                const statusColor = isActive ? '#28a745' : '#dc3545';
+                const statusText = isActive ? 'Hoạt động' : 'Hết hạn/Vô hiệu';
+                
+                html += `
+                    <div style="border: 1px solid #ddd; border-radius: 8px; padding: 15px; margin-bottom: 10px; background: ${isActive ? '#f8fff8' : '#fff8f8'};">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <strong style="font-size: 18px;">${coupon.code}</strong>
+                                <span style="background: #007bff; color: white; padding: 2px 8px; border-radius: 12px; font-size: 12px; margin-left: 10px;">
+                                    ${coupon.discount_percent}% OFF
+                                </span>
+                            </div>
+                            <div style="color: ${statusColor}; font-weight: bold;">
+                                ${statusText}
+                            </div>
+                        </div>
+                        <div style="margin-top: 8px; font-size: 14px; color: #666;">
+                            <div>Sử dụng: ${coupon.current_uses}/${coupon.max_uses} lần</div>
+                            <div>Hết hạn: ${new Date(coupon.expires_at).toLocaleString('vi-VN')}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+        }
+        document.getElementById('couponList').innerHTML = html;
+    })
+    .catch(error => {
+        document.getElementById('couponList').innerHTML = '<p style="color: red;">Lỗi khi tải danh sách coupon</p>';
+        console.error('Error loading coupons:', error);
+    });
+}
+
+document.addEventListener('DOMContentLoaded', loadCoupons);
+</script>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Sản phẩm - {{ shop_name }}{% endblock %}
+
+{% block content %}
+<h1 style="text-align: center; margin-bottom: 2rem;">Danh sách sản phẩm</h1>
+
+<div class="grid grid-3">
+    {% for product in products %}
+    <div class="card">
+        <h3>{{ product.name }}</h3>
+        <p style="color: #666; margin: 10px 0;">{{ product.description }}</p>
+        <p style="font-size: 1.2rem; font-weight: bold; color: #e74c3c;">
+            {{ "{:,.0f}".format(product.price) }} VNĐ
+        </p>
+        <p style="color: #666;">Còn lại: {{ product.stock }} sản phẩm</p>
+        
+        <form onsubmit="addToCart(event, {{ product.id }})" style="margin-top: 15px;">
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <input type="number" name="quantity" value="1" min="1" max="{{ product.stock }}" 
+                       style="width: 80px; padding: 5px;">
+                <button type="submit" class="btn btn-success">Thêm vào giỏ</button>
+            </div>
+        </form>
+    </div>
+    {% endfor %}
+</div>
+
+<script>
+function addToCart(event, productId) {
+    event.preventDefault();
+    
+    const form = event.target;
+    const quantity = form.quantity.value;
+    
+    const formData = new FormData();
+    formData.append('product_id', productId);
+    formData.append('quantity', quantity);
+    
+    fetch('/add_to_cart', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+        } else {
+            alert('Lỗi: ' + data.message);
+        }
+    })
+    .catch(error => {
+        alert('Có lỗi xảy ra!');
+        console.error('Error:', error);
+    });
+}
+</script>
+{% endblock %}

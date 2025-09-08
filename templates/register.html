@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Đăng ký - {{ shop_name }}{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 400px; margin: 0 auto;">
+    <h2 style="text-align: center; margin-bottom: 2rem;">Đăng ký tài khoản</h2>
+    
+    <form method="POST">
+        <div class="form-group">
+            <label for="username">Tên đăng nhập:</label>
+            <input type="text" id="username" name="username" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="password">Mật khẩu:</label>
+            <input type="password" id="password" name="password" required>
+        </div>
+        
+        <button type="submit" class="btn" style="width: 100%;">Đăng ký</button>
+    </form>
+    
+    <p style="text-align: center; margin-top: 1rem;">
+        Đã có tài khoản? <a href="{{ url_for('login') }}">Đăng nhập</a>
+    </p>
+</div>
+{% endblock %}

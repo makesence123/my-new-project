@@ -1,0 +1,41 @@
+# Hướng dẫn triển khai hệ thống Coupon Cross-Platform
+
+## Bước 1: Chuẩn bị môi trường
+1. Cài đặt Python 3.8+
+2. Cài đặt MySQL 8.0+
+3. Tạo virtual environment:
+   python -m venv coupon_env
+   source coupon_env/bin/activate  # Linux/Mac
+   coupon_env\Scripts\activate     # Windows
+
+## Bước 2: Cài đặt dependencies
+pip install -r requirements.txt
+
+## Bước 3: Cấu hình database
+1. Tạo 3 databases:
+   CREATE DATABASE circlek_db;
+   CREATE DATABASE mypham_db;
+   CREATE DATABASE coupon_gateway_db;
+
+2. Chạy schema files:
+   mysql -u root -p circlek_db < schemas/circlek_schema.sql
+   mysql -u root -p mypham_db < schemas/mypham_schema.sql
+   mysql -u root -p coupon_gateway_db < schemas/coupon_gateway_schema.sql
+
+## Bước 4: Cấu hình services
+Chỉnh sửa config/database_config.py nếu cần:
+- Database host, user, password
+- Service URLs và ports
+
+## Bước 5: Khởi động hệ thống
+python start_all_services.py
+
+## Bước 6: Kiểm tra
+- Truy cập http://localhost:5000
+- Kiểm tra health: http://localhost:5000/health
+- Test admin dashboard: http://localhost:5000/admin
+
+## Troubleshooting
+- Kiểm tra ports 5000-5003 không bị chiếm dụng
+- Đảm bảo MySQL service đang chạy
+- Xem logs trong terminal để debug
