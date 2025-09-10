@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}Thanh toán - {{ shop_name }}{% endblock %}
+
+{% block content %}
+<h1 style="text-align: center; margin-bottom: 2rem;">Xác nhận đơn hàng</h1>
+
+<div class="grid grid-2">
+    <div class="card">
+        <h3>Chi tiết đơn hàng</h3>
+        <table style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+            {% for product_id, item in cart.items() %}
+            <tr style="border-bottom: 1px solid #eee;">
+                <td style="padding: 8px;">{{ item.name }}</td>
+                <td style="text-align: center; padding: 8px;">x{{ item.quantity }}</td>
+                <td style="text-align: right; padding: 8px;">{{ "{:,.0f}".format(item.price * item.quantity) }} VNĐ</td>
+            </tr>
+            {% endfor %}
+            <tr style="border-top: 2px solid #ddd; font-weight: bold;">
+                <td colspan="2" style="text-align: right; padding: 10px;">Tổng cộng:</td>
+                <td style="text-align: right; padding: 10px;">{{ "{:,.0f}".format(total) }} VNĐ</td>
+            </tr>
+        </table>
+    </div>
+    
+    <div class="card">
+        <h3>Thông tin thanh toán</h3>
+        <form method="POST" id="checkoutForm">
+            <div class="form-group">
+                <label for="coupon_code">Mã giảm giá (tùy chọn):</label>
+                <div style="display: flex; gap: 10px;">
+                    <input type="text" id="coupon_code" name="coupon_code" placeholder="Nhập mã giảm giá" style="flex: 1;">
+                    <!-- Added validate coupon button for real-time validation -->
+                    <button type="button" id="validateCoupon" class="btn" style="background: #17a2b8; color: white;">Kiểm tra</button>
+                </div>
+                <small style="color: #666;">Bạn có thể sử dụng mã giảm giá từ cả CircleK và MyPhamShop</small>
+                <!-- Added coupon validation result display -->
+                <div id="couponResult" style="margin-top: 10px;"></div>
+            </div>
+            
+            <!-- Added discount display section -->
+            <div id="discountSection" style="display: none; background: #d4edda; border: 1px solid #c3e6cb; border-radius: 4px; padding: 10px; margin: 10px 0;">
+                <div style="color: #155724;">
+                    <strong>Mã giảm giá được áp dụng!</strong>
+                    <div id="discountDetails"></div>
+                </div>
+            </div>
+            
+            <button type="submit" class="btn btn-success" style="width: 100%; font-size: 1.1rem; padding: 12px;">
+                Xác nhận đặt hàng
+            </button>
+        </form>
+        
+        <div style="margin-top: 1rem; text-align: center;">
+            <a href="{{ url_for('cart') }}" class="btn" style="background: #6c757d;">Quay lại giỏ hàng</a>
+        </div>
+    </div>
+</div>
+
+<!-- Added JavaScript for real-time coupon validation -->
+<script>
+let validatedCoupon = null;
+
+document.getElementById('validateCoupon').addEventListener('click', function() {
+    const couponCode = document.getElementById('coupon_code').value.trim();
+    const resultDiv = document.getElementById('couponResult');
+    const discountSection = document.getElementById('discountSection');
+    
+    if (!couponCode) {
+        resultDiv.innerHTML = '<div style="color: #dc3545; font-size: 14px;">Vui lòng nhập mã giảm giá</div>';
+        return;
+    }
+    
+    resultDiv.innerHTML = '<div style="color: #007bff; font-size: 14px;">Đang kiểm tra...</div>';
+    
+    fetch('/api/validate_coupon', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            coupon_code: couponCode,
+            shop: '{{ shop_name.lower() }}',
+            total_amount: {{ total }}
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.valid) {
+            validatedCoupon = data;
+            const crossPlatformText = data.cross_platform ? ' (Cross-platform từ ' + data.issued_by_shop + ')' : '';
+            resultDiv.innerHTML = `<div style="color: #28a745; font-size: 14px;">✓ Mã hợp lệ! Giảm ${data.discount_percent}%${crossPlatformText}</div>`;
+            
+            // Show discount details
+            document.getElementById('discountDetails').innerHTML = `
+                <div>Giảm giá: ${data.discount_percent}%</div>
+                <div>Số tiền giảm: ${data.discount_amount.toLocaleString('vi-VN')} VNĐ</div>
+                <div>Thành tiền: ${({{ total }} - data.discount_amount).toLocaleString('vi-VN')} VNĐ</div>
+                ${data.cross_platform ? '<div style="font-size: 12px; margin-top: 5px;">🔄 Coupon cross-platform từ ' + data.issued_by_shop + '</div>' : ''}
+            `;
+            discountSection.style.display = 'block';
+        } else {
+            validatedCoupon = null;
+            resultDiv.innerHTML = `<div style="color: #dc3545; font-size: 14px;">✗ ${data.message}</div>`;
+            discountSection.style.display = 'none';
+        }
+    })
+    .catch(error => {
+        validatedCoupon = null;
+        resultDiv.innerHTML = '<div style="color: #dc3545; font-size: 14px;">Lỗi khi kiểm tra mã giảm giá</div>';
+        discountSection.style.display = 'none';
+        console.error('Error:', error);
+    });
+});
+
+// Clear validation when coupon code changes
+document.getElementById('coupon_code').addEventListener('input', function() {
+    validatedCoupon = null;
+    document.getElementById('couponResult').innerHTML = '';
+    document.getElementById('discountSection').style.display = 'none';
+});
+
+// Enhanced form submission
+document.getElementById('checkoutForm').addEventListener('submit', function(e) {
+    const couponCode = document.getElementById('coupon_code').value.trim();
+    
+    if (couponCode && !validatedCoupon) {
+        e.preventDefault();
+        alert('Vui lòng kiểm tra mã giảm giá trước khi đặt hàng!');
+        return;
+    }
+});
+</script>
+{% endblock %}

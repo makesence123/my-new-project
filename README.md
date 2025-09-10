@@ -1,0 +1,190 @@
+# Hệ thống Coupon Cross-Platform - Kiến trúc Microservices
+
+Demo hệ thống coupon liên kết giữa CircleK và MyPhamShop sử dụng kiến trúc microservices với Flask + MySQL.
+
+## 🏗️ Kiến trúc hệ thống
+
+### Microservices Architecture:
+- **API Gateway** (Port 5000): Điểm truy cập chính, route requests đến các services
+- **CircleK Service** (Port 5001): Quản lý cửa hàng tiện lợi + CircleK Database
+- **MyPham Service** (Port 5002): Quản lý cửa hàng mỹ phẩm + MyPham Database  
+- **Coupon Gateway Service** (Port 5003): Quản lý coupon cross-platform + Coupon Database
+
+### Database Architecture:
+- **circlek_db**: Database riêng cho CircleK (users, products, orders)
+- **mypham_db**: Database riêng cho MyPham (users, products, orders)
+- **coupon_gateway_db**: Database tập trung cho coupon system (coupons, redemptions, sessions)
+
+## 🚀 Cài đặt và chạy
+
+### 1. Cài đặt dependencies:
+\`\`\`bash
+pip install flask mysql-connector-python werkzeug requests
+\`\`\`
+
+### 2. Cài đặt MySQL và tạo databases:
+\`\`\`bash
+# Tạo 3 databases riêng biệt
+mysql -u root -p
+CREATE DATABASE circlek_db;
+CREATE DATABASE mypham_db;
+CREATE DATABASE coupon_gateway_db;
+\`\`\`
+
+### 3. Chạy database schemas:
+\`\`\`bash
+mysql -u root -p circlek_db < schemas/circlek_schema.sql
+mysql -u root -p mypham_db < schemas/mypham_schema.sql
+mysql -u root -p coupon_gateway_db < schemas/coupon_gateway_schema.sql
+\`\`\`
+
+### 4. Cấu hình database (tùy chọn):
+Chỉnh sửa `config/database_config.py` nếu cần thay đổi thông tin kết nối database.
+
+### 5. Khởi động tất cả services:
+\`\`\`bash
+# Cách 1: Sử dụng script tự động (khuyến nghị)
+python start_all_services.py
+
+# Cách 2: Chạy từng service riêng lẻ
+python services/run_coupon_gateway.py    # Port 5003
+python services/run_circlek.py           # Port 5001  
+python services/run_mypham.py            # Port 5002
+python services/run_api_gateway.py       # Port 5000
+\`\`\`
+
+## 🌐 Truy cập hệ thống
+
+### Main URLs (thông qua API Gateway):
+- **Trang chủ**: http://localhost:5000
+- **CircleK Shop**: http://localhost:5000/circlek
+- **MyPham Shop**: http://localhost:5000/mypham
+- **Admin Dashboard**: http://localhost:5000/admin
+
+### API Endpoints:
+- **Health Check**: http://localhost:5000/health
+- **All Products**: http://localhost:5000/api/products
+- **Coupon Stats**: http://localhost:5000/api/stats
+- **Coupon Validation**: POST http://localhost:5000/api/validate_coupon
+
+### Direct Service URLs (for development):
+- CircleK Service: http://localhost:5001
+- MyPham Service: http://localhost:5002
+- Coupon Gateway: http://localhost:5003
+
+## 👥 Tài khoản mẫu
+
+### Admin accounts:
+- **CircleK Admin**: `admin_circlek` / `admin123`
+- **MyPham Admin**: `admin_mypham` / `admin123`
+
+### Customer accounts:
+- **Customer**: `customer1` / `customer123`
+
+## ✨ Tính năng chính
+
+### 🔐 Authentication & Authorization:
+- Đăng ký, đăng nhập với phân quyền admin/customer
+- Session management độc lập cho mỗi service
+- Cross-platform session support (tương lai)
+
+### 🛒 E-commerce Features:
+- Catalog sản phẩm riêng biệt cho mỗi shop
+- Shopping cart và checkout process
+- Order management và inventory tracking
+- Real-time stock updates
+
+### 🎫 Cross-Platform Coupon System:
+- **Tạo coupon**: Admin có thể tạo coupon từ dashboard của mỗi shop
+- **Validation**: Real-time coupon validation với cross-platform support
+- **Redemption**: Tracking việc sử dụng coupon across services
+- **Analytics**: Thống kê usage và cross-platform redemptions
+
+### 👨‍💼 Admin Dashboard:
+- Quản lý sản phẩm (thêm, sửa, xóa)
+- Tạo và quản lý mã giảm giá
+- Xem thống kê coupon usage
+- Monitor service health
+
+### 🔄 API Gateway Features:
+- Request routing và load balancing
+- Service discovery và health monitoring
+- Unified API endpoints
+- Error handling và timeout management
+
+## 🎫 Mã giảm giá mẫu
+
+- `CIRCLEK10`: Giảm 10% (CircleK) - 100 lượt sử dụng
+- `MYPHAM15`: Giảm 15% (MyPham) - 50 lượt sử dụng
+- `WELCOME20`: Giảm 20% (CircleK) - 200 lượt sử dụng
+- `CROSSPLATFORM25`: Giảm 25% (MyPham) - 30 lượt sử dụng
+
+## 🗄️ Database Schema
+
+### CircleK Database (`circlek_db`):
+- `users`: User accounts cho CircleK
+- `products`: Sản phẩm CircleK (đồ ăn, thức uống, snack)
+- `orders`: Đơn hàng CircleK
+- `order_items`: Chi tiết đơn hàng
+
+### MyPham Database (`mypham_db`):
+- `users`: User accounts cho MyPham  
+- `products`: Sản phẩm MyPham (son môi, kem dưỡng, mascara)
+- `orders`: Đơn hàng MyPham
+- `order_items`: Chi tiết đơn hàng
+
+### Coupon Gateway Database (`coupon_gateway_db`):
+- `coupons`: Mã giảm giá tập trung với cross-platform support
+- `coupon_redemptions`: Lịch sử sử dụng coupon across platforms
+- `user_sessions`: Session management cho cross-platform auth
+
+## 🔧 Development & Debugging
+
+### Service Health Monitoring:
+\`\`\`bash
+# Check all services health
+curl http://localhost:5000/health
+
+# Check individual services
+curl http://localhost:5001/health  # CircleK
+curl http://localhost:5002/health  # MyPham  
+curl http://localhost:5003/health  # Coupon Gateway
+\`\`\`
+
+### API Testing:
+\`\`\`bash
+# Validate coupon
+curl -X POST http://localhost:5000/api/validate_coupon \
+  -H "Content-Type: application/json" \
+  -d '{"coupon_code":"CIRCLEK10","shop":"mypham","total_amount":100000}'
+
+# Get coupon statistics  
+curl http://localhost:5000/api/stats
+\`\`\`
+
+### Database Connections:
+Mỗi service có connection pool riêng và tự động reconnect khi mất kết nối.
+
+## 🚨 Troubleshooting
+
+### Common Issues:
+1. **Port conflicts**: Đảm bảo ports 5000-5003 không bị sử dụng
+2. **Database connection**: Kiểm tra MySQL service và credentials
+3. **Service startup order**: Coupon Gateway nên start trước các service khác
+4. **Cross-service communication**: Kiểm tra firewall và network connectivity
+
+### Logs:
+Mỗi service sẽ log requests và errors ra console. Sử dụng `start_all_services.py` để xem tất cả logs tập trung.
+
+## 🔮 Future Enhancements
+
+- [ ] Cross-platform user authentication
+- [ ] Real-time notifications
+- [ ] Advanced coupon rules (minimum order, product categories)
+- [ ] Analytics dashboard với charts
+- [ ] Mobile API support
+- [ ] Docker containerization
+- [ ] Kubernetes deployment
+\`\`\`
+
+```txt file="" isHidden

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Giỏ hàng - {{ shop_name }}{% endblock %}
+
+{% block content %}
+<h1 style="text-align: center; margin-bottom: 2rem;">Giỏ hàng của bạn</h1>
+
+{% if cart %}
+<div class="card">
+    <table style="width: 100%; border-collapse: collapse;">
+        <thead>
+            <tr style="border-bottom: 2px solid #ddd;">
+                <th style="text-align: left; padding: 10px;">Sản phẩm</th>
+                <th style="text-align: center; padding: 10px;">Số lượng</th>
+                <th style="text-align: right; padding: 10px;">Đơn giá</th>
+                <th style="text-align: right; padding: 10px;">Thành tiền</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for product_id, item in cart.items() %}
+            <tr style="border-bottom: 1px solid #eee;">
+                <td style="padding: 10px;">{{ item.name }}</td>
+                <td style="text-align: center; padding: 10px;">{{ item.quantity }}</td>
+                <td style="text-align: right; padding: 10px;">{{ "{:,.0f}".format(item.price) }} VNĐ</td>
+                <td style="text-align: right; padding: 10px;">{{ "{:,.0f}".format(item.price * item.quantity) }} VNĐ</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr style="border-top: 2px solid #ddd; font-weight: bold;">
+                <td colspan="3" style="text-align: right; padding: 15px;">Tổng cộng:</td>
+                <td style="text-align: right; padding: 15px; font-size: 1.2rem; color: #e74c3c;">
+                    {{ "{:,.0f}".format(total) }} VNĐ
+                </td>
+            </tr>
+        </tfoot>
+    </table>
+    
+    <div style="text-align: center; margin-top: 2rem;">
+        <a href="{{ url_for('checkout') }}" class="btn btn-success" style="font-size: 1.1rem; padding: 12px 30px;">
+            Tiến hành thanh toán
+        </a>
+    </div>
+</div>
+{% else %}
+<div class="card" style="text-align: center;">
+    <h3>Giỏ hàng trống</h3>
+    <p>Bạn chưa có sản phẩm nào trong giỏ hàng.</p>
+    <a href="{{ url_for('index') }}" class="btn">Tiếp tục mua sắm</a>
+</div>
+{% endif %}
+{% endblock %}

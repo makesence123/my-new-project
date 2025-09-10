@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Coupon System</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .card h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        .service-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 10px 0;
+        }
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        .status-healthy {
+            background-color: #28a745;
+        }
+        .status-unhealthy {
+            background-color: #dc3545;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #007bff;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+        .refresh-btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+        .refresh-btn:hover {
+            background: #0056b3;
+        }
+        .back-link {
+            color: #007bff;
+            text-decoration: none;
+            margin-left: 20px;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+        .loading {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎛️ Admin Dashboard</h1>
+            <p>Quản lý hệ thống Coupon Cross-Platform</p>
+            <a href="/" class="back-link">← Về trang chủ</a>
+            <button class="refresh-btn" onclick="refreshData()">🔄 Refresh</button>
+        </div>
+        
+        <div class="dashboard-grid">
+            <div class="card">
+                <h3>🏥 Service Health</h3>
+                <div id="service-status">
+                    <div class="loading">Đang tải...</div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3>📊 Coupon Statistics</h3>
+                <div id="coupon-stats">
+                    <div class="loading">Đang tải...</div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3>🔄 Cross-Platform Usage</h3>
+                <div id="cross-platform-stats">
+                    <div class="loading">Đang tải...</div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3>🎫 Recent Coupons</h3>
+                <div id="recent-coupons">
+                    <div class="loading">Đang tải...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function loadServiceStatus() {
+            try {
+                const response = await fetch('/admin/services');
+                const services = await response.json();
+                
+                let html = '';
+                for (const [name, info] of Object.entries(services)) {
+                    const statusClass = info.healthy ? 'status-healthy' : 'status-unhealthy';
+                    const statusText = info.healthy ? 'Healthy' : 'Unhealthy';
+                    
+                    html += `
+                        <div class="service-status">
+                            <div class="status-indicator ${statusClass}"></div>
+                            <strong>${name.toUpperCase()}</strong>
+                            <span>(${statusText})</span>
+                            <small style="color: #666; margin-left: auto;">${info.url}</small>
+                        </div>
+                    `;
+                }
+                
+                document.getElementById('service-status').innerHTML = html;
+            } catch (error) {
+                document.getElementById('service-status').innerHTML = '<div style="color: red;">Error loading service status</div>';
+            }
+        }
+        
+        async function loadStats() {
+            try {
+                const response = await fetch('/api/stats');
+                const data = await response.json();
+                
+                if (data.coupon_stats && data.coupon_stats.overall) {
+                    const stats = data.coupon_stats;
+                    document.getElementById('coupon-stats').innerHTML = `
+                        <div class="stats-grid">
+                            <div class="stat-item">
+                                <div class="stat-number">${stats.overall.total_coupons || 0}</div>
+                                <div class="stat-label">Total Coupons</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-number">${stats.overall.total_redemptions || 0}</div>
+                                <div class="stat-label">Total Redemptions</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-number">${stats.circlek.total_coupons || 0}</div>
+                                <div class="stat-label">CircleK Coupons</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-number">${stats.mypham.total_coupons || 0}</div>
+                                <div class="stat-label">MyPham Coupons</div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    // Cross-platform stats
+                    if (stats.cross_platform_redemptions && stats.cross_platform_redemptions.length > 0) {
+                        let crossPlatformHtml = '<div class="stats-grid">';
+                        stats.cross_platform_redemptions.forEach(item => {
+                            crossPlatformHtml += `
+                                <div class="stat-item">
+                                    <div class="stat-number">${item.redemption_count}</div>
+                                    <div class="stat-label">${item.issued_by_shop} → ${item.redeemed_in_shop}</div>
+                                </div>
+                            `;
+                        });
+                        crossPlatformHtml += '</div>';
+                        document.getElementById('cross-platform-stats').innerHTML = crossPlatformHtml;
+                    } else {
+                        document.getElementById('cross-platform-stats').innerHTML = '<p>Chưa có cross-platform redemptions</p>';
+                    }
+                } else {
+                    document.getElementById('coupon-stats').innerHTML = '<div style="color: red;">Error loading coupon stats</div>';
+                }
+            } catch (error) {
+                document.getElementById('coupon-stats').innerHTML = '<div style="color: red;">Error loading stats</div>';
+            }
+        }
+        
+        async function loadRecentCoupons() {
+            try {
+                const response = await fetch('/api/coupons');
+                const coupons = await response.json();
+                
+                if (Array.isArray(coupons) && coupons.length > 0) {
+                    let html = '<div style="max-height: 300px; overflow-y: auto;">';
+                    coupons.slice(0, 10).forEach(coupon => {
+                        const isActive = coupon.is_active && new Date(coupon.expires_at) > new Date();
+                        const statusColor = isActive ? '#28a745' : '#dc3545';
+                        
+                        html += `
+                            <div style="border-bottom: 1px solid #eee; padding: 10px 0;">
+                                <strong>${coupon.code}</strong>
+                                <span style="color: ${statusColor}; margin-left: 10px;">
+                                    ${coupon.discount_percent}% off
+                                </span>
+                                <br>
+                                <small style="color: #666;">
+                                    ${coupon.issued_by_shop} | ${coupon.current_uses}/${coupon.max_uses} used
+                                    | Expires: ${new Date(coupon.expires_at).toLocaleDateString()}
+                                </small>
+                            </div>
+                        `;
+                    });
+                    html += '</div>';
+                    document.getElementById('recent-coupons').innerHTML = html;
+                } else {
+                    document.getElementById('recent-coupons').innerHTML = '<p>Chưa có coupon nào</p>';
+                }
+            } catch (error) {
+                document.getElementById('recent-coupons').innerHTML = '<div style="color: red;">Error loading coupons</div>';
+            }
+        }
+        
+        function refreshData() {
+            loadServiceStatus();
+            loadStats();
+            loadRecentCoupons();
+        }
+        
+        // Load data on page load
+        document.addEventListener('DOMContentLoaded', refreshData);
+        
+        // Auto refresh every 30 seconds
+        setInterval(refreshData, 30000);
+    </script>
+</body>
+</html>
